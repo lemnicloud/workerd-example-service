@@ -3,7 +3,6 @@
   "name": "workerd-example-service",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "compatibility_flags": ["nodejs_compat"],
 
   "vars": { "GREETING": "Hello from workerd on angelbase" },
 
