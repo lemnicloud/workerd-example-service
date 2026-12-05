@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>workerd example</title>
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    code { background: #f2f2f2; padding: 1px 4px; }
+    pre { background: #f6f6f6; padding: 12px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>workerd example service</h1>
+  <p>This page is a static asset. Every other path is served by <code>src/index.ts</code>.</p>
+  <ul>
+    <li><a href="/api/info">/api/info</a>: vars, request URL, client IP</li>
+    <li><a href="/api/kv?key=hello&value=world">/api/kv</a>: KV put and get</li>
+    <li><a href="/api/d1">/api/d1</a>: D1 insert and select</li>
+    <li><a href="/api/r2?key=note.txt&value=hi">/api/r2</a>: R2 put and get</li>
+    <li><a href="/api/counter">/api/counter</a>: Durable Object counter</li>
+    <li><a href="/api/queue?message=ping">/api/queue</a>: send to a queue; the consumer writes to KV</li>
+    <li><a href="/api/cron">/api/cron</a>: last cron run (every minute)</li>
+    <li><a href="/api/ratelimit">/api/ratelimit</a>: 20 requests a minute</li>
+    <li><a href="/api/secret">/api/secret</a>: Secrets Store secret</li>
+    <li><a href="/api/cache">/api/cache</a>: Cache API</li>
+    <li><a href="/api/all">/api/all</a>: run every check</li>
+  </ul>
+</body>
+</html>

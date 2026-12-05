@@ -1,0 +1,32 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "workerd-example-service",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  "vars": { "GREETING": "Hello from workerd on angelbase" },
+
+  "assets": { "directory": "public", "binding": "ASSETS" },
+
+  "kv_namespaces": [{ "binding": "KV", "id": "example-kv" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "example-db", "database_id": "example-db" }],
+  "r2_buckets": [{ "binding": "BUCKET", "bucket_name": "example-bucket" }],
+
+  "durable_objects": { "bindings": [{ "name": "COUNTER", "class_name": "Counter" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Counter"] }],
+
+  "queues": {
+    "producers": [{ "binding": "QUEUE", "queue": "example-queue" }],
+    "consumers": [{ "queue": "example-queue", "max_batch_size": 10, "max_batch_timeout": 1 }]
+  },
+
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }],
+
+  "secrets_store_secrets": [{ "binding": "API_KEY", "store_id": "example-store", "secret_name": "api-key" }],
+
+  "triggers": { "crons": ["* * * * *"] },
+
+  // Deploy-only settings: angelbase ignores these and logs a warning at start.
+  "observability": { "enabled": true }
+}
