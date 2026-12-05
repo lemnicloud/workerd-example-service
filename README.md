@@ -23,18 +23,18 @@ A Cloudflare Workers project for testing the angelbase workerd runtime. It uses 
 ## Deploy on angelbase
 
 ```sh
-abcli service create workerd-example --runtime workerd --tier <tier> \
+abcli service create workerd --runtime workerd --tier <tier> \
   --repo https://github.com/lemnicloud/workerd-example-service --build "npm install"
-abcli volume create workerd-example-state --service workerd-example --size 1024
-abcli env set workerd-example WORKERD_SECRET_API_KEY=example --secret WORKERD_SECRET_API_KEY
-abcli service deploy workerd-example
+abcli volume create workerd-state --service workerd --size 1024
+abcli env set workerd WORKERD_SECRET_API_KEY=example --secret WORKERD_SECRET_API_KEY
+abcli service deploy workerd
 ```
 
-The live copy runs at https://workerd-example.lemniskett.in.angelbase.ai.id, and every push to `master` deploys it through a GitHub webhook (`abcli webhook create workerd-example github --kind github`).
+The live copy runs at https://workerd.angel.in.angelbase.ai.id (namespace `angel`), and every push to `master` deploys it through a GitHub webhook (`abcli webhook create workerd github --kind github`).
 
 Without the volume, the stored data is lost whenever the service restarts. Without the secret, `/api/secret` reports `"set": false`.
 
-To check that data survives, call `/api/counter` a few times, run `abcli service deploy workerd-example`, and call it again: the count keeps going.
+To check that data survives, call `/api/counter` a few times, run `abcli service deploy workerd`, and call it again: the count keeps going.
 
 ## Run locally
 
