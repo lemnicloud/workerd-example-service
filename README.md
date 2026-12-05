@@ -30,6 +30,8 @@ abcli env set workerd-example WORKERD_SECRET_API_KEY=example --secret WORKERD_SE
 abcli service deploy workerd-example
 ```
 
+The live copy runs at https://workerd-example.lemniskett.in.angelbase.ai.id, and every push to `master` deploys it through a GitHub webhook (`abcli webhook create workerd-example github --kind github`).
+
 Without the volume, the stored data is lost whenever the service restarts. Without the secret, `/api/secret` reports `"set": false`.
 
 To check that data survives, call `/api/counter` a few times, run `abcli service deploy workerd-example`, and call it again: the count keeps going.
