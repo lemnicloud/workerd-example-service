@@ -1,8 +1,10 @@
 # workerd example service
 
-A small [Cloudflare Workers](https://workers.cloudflare.com/) project that exercises every binding the **angelcloud** `workerd` runtime supports. It is a conformance and smoke-test fixture: each endpoint checks one binding, and `/api/all` runs all of them.
+[![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
 
-`workerd` is Cloudflare's open-source Workers runtime. angelcloud runs it on FreeBSD using the build in [`workerd-freebsd-build`](../workerd-freebsd-build), so a Worker can be deployed like any other service: from a Git repository, with a runtime, tier and optional volume.
+A small [Cloudflare Workers](https://workers.cloudflare.com/) project that exercises every binding the [angelbase](https://angelbase.ai.id) `workerd` runtime supports. It is a conformance and smoke-test fixture: each endpoint checks one binding, and `/api/all` runs all of them.
+
+`workerd` is Cloudflare's open-source Workers runtime. angelbase runs it on FreeBSD using the build from [`workerd-freebsd-build`](https://github.com/lemnicloud/workerd-freebsd-build), so a Worker is deployed like any other service: from a Git repository, with a runtime, tier and optional volume. The runtime definition lives in the [`runtimes`](https://github.com/lemnicloud/runtimes/tree/master/catalog/workerd) catalog; the platform is described in the [user documentation](https://angelbase.ai.id/docs/).
 
 ## Endpoints
 
@@ -22,7 +24,7 @@ A small [Cloudflare Workers](https://workers.cloudflare.com/) project that exerc
 | `/api/all` | Every check above; returns 500 if one fails |
 | `/health` | Returns `ok` |
 
-`wrangler.jsonc` also has an `observability` block. Cloudflare uses it at deploy time; angelcloud ignores it and logs a warning in the service log.
+`wrangler.jsonc` also has an `observability` block. Cloudflare uses it at deploy time; angelbase ignores it and logs a warning in the service log.
 
 ## Run locally
 
@@ -47,9 +49,9 @@ Type-check without deploying:
 npm run check
 ```
 
-## Deploy on angelcloud
+## Deploy on angelbase
 
-The commands below use the full `abcli` from the [`backend`](../backend) repository. Replace the service name, tier and repository URL with your own:
+The commands below use the full `abcli` built from the [`backend`](https://github.com/lemnicloud/backend) repository (`make cli`); the [standalone client](https://github.com/lemnicloud/cli) has no dedicated subcommands for them. Replace the service name, tier and repository URL with your own:
 
 ```sh
 abcli service create workerd-example \
@@ -71,7 +73,7 @@ The runtime reads the `wrangler.jsonc` in the repository. The `workerd` runtime 
 
 To deploy on every push, add a webhook with your Git host's configuration (`abcli webhook create ...`) and point it at the service's deploy endpoint. The webhook path, secret and events are documented in the console's Webhooks tab and in the user documentation.
 
-> `workerd` is a runtime, not an application: it has no fixed entrypoint, and its listen port comes from the service's `$PORT` (8787 when unset). Its persistent state lives in a volume mounted at `.wrangler`. See the runtime catalog's [`workerd` guide](../runtimes/catalog/workerd/README.md).
+> `workerd` is a runtime, not an application: it has no fixed entrypoint, and its listen port comes from the service's `$PORT` (8787 when unset). Its persistent state lives in a volume mounted at `.wrangler`. See the runtime catalog's [`workerd` guide](https://github.com/lemnicloud/runtimes/blob/master/catalog/workerd/README.md).
 
 ## Layout
 
@@ -86,18 +88,30 @@ To deploy on every push, add a webhook with your Git host's configuration (`abcl
 
 - `compatibility_date` is pinned in `wrangler.jsonc`; changing it can change runtime behavior. Test `/api/all` after a change.
 - The Durable Object uses SQLite storage (`new_sqlite_classes`). Older Workers storage backends need a different migration.
-- The Secrets Store binding is named `API_KEY`; the angelcloud environment variable that supplies it is `WORKERD_SECRET_API_KEY`. Check the runtime guide for the exact mapping in your platform version.
-- Queue consumers and cron triggers run inside the service's cells. They stop when the service is stopped, and they are not a replacement for angelcloud scheduled jobs.
+- The Secrets Store binding is named `API_KEY`; the angelbase environment variable that supplies it is `WORKERD_SECRET_API_KEY`. Check the runtime guide for the exact mapping in your platform version.
+- Queue consumers and cron triggers run inside the service. They stop when the service is stopped, and they are not a replacement for angelbase scheduled jobs.
 - The example is not a production application: it has no authentication, and its bindings use placeholder IDs for local development.
 
 ## Related repositories
 
 | Repository | Role |
 |---|---|
-| `workerd-freebsd-build` | FreeBSD build and patch series for workerd |
-| `runtimes` | `workerd` runtime definition and guide |
-| `backend` | Control plane and `abcli` |
-| `runner` | Builds and runs the cells |
+| [`workerd-freebsd-build`](https://github.com/lemnicloud/workerd-freebsd-build) | FreeBSD build and patch series for workerd |
+| [`runtimes`](https://github.com/lemnicloud/runtimes) | `workerd` runtime definition and guide |
+| [`backend`](https://github.com/lemnicloud/backend) | Control plane and `abcli` |
+| [`runner`](https://github.com/lemnicloud/runner) | Builds and runs services in jails |
+
+## Releases
+
+This repository has no release workflow or published package. Deploy it from a clone or fork.
+
+## Contributing
+
+Issues and pull requests are welcome. Keep the example small: each endpoint checks one binding. Run `npm run check` before opening a pull request, and test `/api/all` locally.
+
+## Security
+
+Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md). This is an example with no authentication; do not deploy it with real secrets.
 
 ## License
 
