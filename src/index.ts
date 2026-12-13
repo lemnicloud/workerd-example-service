@@ -16,13 +16,18 @@ interface Env {
 export class Counter extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS hits (n INTEGER NOT NULL)");
+    const sql = ctx.storage.sql;
+    sql.exec("CREATE TABLE IF NOT EXISTS counter (id INTEGER PRIMARY KEY, n INTEGER NOT NULL)");
+    if (!sql.exec("SELECT n FROM counter WHERE id = 1").toArray().length) {
+      // Older deployments recorded a row per hit. Import the total once.
+      sql.exec("CREATE TABLE IF NOT EXISTS hits (n INTEGER NOT NULL)");
+      sql.exec("INSERT INTO counter (id, n) SELECT 1, COUNT(*) FROM hits");
+    }
   }
 
   increment(): number {
     const sql = this.ctx.storage.sql;
-    sql.exec("INSERT INTO hits (n) VALUES (1)");
-    return sql.exec<{ total: number }>("SELECT COUNT(*) AS total FROM hits").one().total;
+    return sql.exec<{ n: number }>("UPDATE counter SET n = n + 1 WHERE id = 1 RETURNING n").one().n;
   }
 }
 
@@ -32,7 +37,7 @@ const checks: Record<string, Check> = {
   async info(env, url, request) {
     return {
       greeting: env.GREETING,
-      url: request.url,
+      url: url.origin + url.pathname,
       clientIp: request.headers.get("CF-Connecting-IP"),
       runtime: navigator.userAgent,
     };
@@ -42,8 +47,8 @@ const checks: Record<string, Check> = {
     const key = url.searchParams.get("key") ?? "hello";
     const value = url.searchParams.get("value") ?? `world at ${new Date().toISOString()}`;
     await env.KV.put(key, value);
-    const keys = await env.KV.list();
-    return { key, stored: await env.KV.get(key), keys: keys.keys.map((k) => k.name) };
+    const [stored, keys] = await Promise.all([env.KV.get(key), env.KV.list()]);
+    return { key, stored, keys: keys.keys.map((k) => k.name) };
   },
 
   async d1(env) {
@@ -58,8 +63,7 @@ const checks: Record<string, Check> = {
     const key = url.searchParams.get("key") ?? "note.txt";
     const value = url.searchParams.get("value") ?? `written at ${new Date().toISOString()}`;
     await env.BUCKET.put(key, value, { httpMetadata: { contentType: "text/plain" } });
-    const object = await env.BUCKET.get(key);
-    const listed = await env.BUCKET.list();
+    const [object, listed] = await Promise.all([env.BUCKET.get(key), env.BUCKET.list()]);
     return { key, stored: await object?.text(), size: object?.size, objects: listed.objects.map((o) => o.key) };
   },
 
@@ -88,10 +92,10 @@ const checks: Record<string, Check> = {
 
   async secret(env) {
     try {
-      const value = await env.API_KEY.get();
-      return { set: true, length: value.length };
-    } catch (e) {
-      return { set: false, hint: "Set the variable WORKERD_SECRET_API_KEY on the service.", error: String(e) };
+      await env.API_KEY.get();
+      return { set: true };
+    } catch {
+      return { set: false, hint: "Set the variable WORKERD_SECRET_API_KEY on the service." };
     }
   },
 
@@ -108,6 +112,13 @@ const checks: Record<string, Check> = {
   },
 };
 
+function diagnostic(data: unknown, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+  });
+}
+
 export default {
   async fetch(request, env): Promise<Response> {
     const url = new URL(request.url);
@@ -119,20 +130,20 @@ export default {
       for (const [check, run] of Object.entries(checks)) {
         try {
           results[check] = { ok: true, result: await run(env, url, request) };
-        } catch (e) {
+        } catch {
           failed++;
-          results[check] = { ok: false, error: String(e) };
+          results[check] = { ok: false, error: "Binding check failed" };
         }
       }
-      return Response.json({ ok: failed === 0, failed, results }, { status: failed ? 500 : 200 });
+      return diagnostic({ ok: failed === 0, failed, results }, failed ? 500 : 200);
     }
 
-    if (name && name in checks) {
+    if (name && Object.hasOwn(checks, name)) {
       try {
-        return Response.json(await checks[name](env, url, request));
-      } catch (e) {
-        console.error(`${name} failed:`, e);
-        return Response.json({ error: String(e) }, { status: 500 });
+        return diagnostic(await checks[name](env, url, request));
+      } catch {
+        console.error(`${name} binding check failed`);
+        return diagnostic({ error: "Binding check failed" }, 500);
       }
     }
 
@@ -153,7 +164,7 @@ export default {
   async queue(batch, env) {
     for (const message of batch.messages) {
       await env.KV.put("queue:last", JSON.stringify({ body: message.body, at: new Date().toISOString() }));
-      console.log(`queue ${batch.queue} received:`, message.body);
+      console.log(`queue ${batch.queue} received a message`);
       message.ack();
     }
   },
